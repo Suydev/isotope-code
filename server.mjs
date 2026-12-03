@@ -5465,14 +5465,23 @@ function getPatchedAuthStoreBundle() {
     } else { console.warn('[AuthStorePatch] Demo gate anchor not found'); _criticalPatchFailures.push('authstore-demogate'); }
 
     // Circuit breaker: prevents a single failed request from locking ALL
-    // Supabase calls for 5 minutes. The x() predicate decides whether an error
-    // should trip the breaker; short-circuiting it with "return false" disables
-    // tripping entirely while normal per-request errors still surface.
-    const CB_FROM = 'function x(a){if(!a)return!1;if(typeof a=="object"){const t=a.status??a.statusCode;';
-    const CB_TO   = 'function x(a){return!1;if(!a)return!1;if(typeof a=="object"){const t=a.status??a.statusCode;';
+    // Supabase calls for 5 minutes. Do NOT disable it by neutering x(): x() is
+    // the shared "cloud is degraded / transient error" classifier, and it is
+    // load-bearing for offline mode — getSession(), signIn()/signUp() and
+    // initializeAuth() all use x(err) to decide whether to fall back to the
+    // local workspace session instead of resetting the auth store to
+    // logged-out. With x() forced to false, every offline session-refresh
+    // failure reset isAuthenticated to false and AppAccessGate redirected
+    // straight to /auth, so the app could not be used offline at all.
+    // Disable the breaker at its only trip site instead: Ct() is the sole
+    // function that sets blockedUntil, so making Ct() a no-op keeps the
+    // breaker from ever locking requests while x() keeps working everywhere
+    // else (per-request errors still surface, sync still reports degraded).
+    const CB_FROM = 'function Ct(a){x(a)&&(ae.failureCount+=1,ae.blockedUntil=ta()+Ds,ae.reason=Os(a))}';
+    const CB_TO   = 'function Ct(a){/* circuit breaker disabled: never lock Supabase calls; x() classifier intentionally preserved for offline fallback */}';
     if (patched.includes(CB_FROM)) {
       patched = patched.split(CB_FROM).join(CB_TO);
-      console.log('[AuthStorePatch] Circuit breaker disabled');
+      console.log('[AuthStorePatch] Circuit breaker disabled (Ct trip site removed, x classifier preserved)');
     } else { console.warn('[AuthStorePatch] Circuit breaker anchor not found'); noteAnchorMiss('authstore-circuit-breaker'); }
 
     // Default account plan → ranker (premium) instead of "free".

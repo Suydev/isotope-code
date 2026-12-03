@@ -820,7 +820,12 @@ async function ensureSchema() {
     if (refreshed) session = refreshed;
     else if (sessionExpiresSoon(session) && refreshStoredSessionIfNeeded.lastFailure === 'auth') session = null;
   }
-  if (session) {
+  // When the offline branch above already made a boot decision, it must be
+  // final: falling through into the cloud bootstrap below overwrites
+  // OFFLINE_CACHED/SYNC_FAILED with CLOUD_LOADING and re-runs the very
+  // Supabase/bootstrap fetches the offline branch exists to skip.
+  const offlineDecisionMade = !!(session && offlineNow && bootDecision);
+  if (session && !offlineDecisionMade) {
     publishBootState(BOOT_STATES.CLOUD_LOADING, {
       user_id: session.user.id,
       onboarding: { state: 'unknown' },
@@ -878,7 +883,7 @@ async function ensureSchema() {
         });
       }
     }
-  } else {
+  } else if (!session) {
     bootDecision = publishBootState(BOOT_STATES.READY_LOGGED_OUT, {
       onboarding: { state: 'unknown' },
       source: 'auth',

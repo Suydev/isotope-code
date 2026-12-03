@@ -115,7 +115,7 @@ const MUTATIONS = [
   ['authstore-plan-default', 'assets/useAuthStore-Aw1au7RF.js', 'patchedAuthStoreBundleCache',
     'planType:"free"', 'getPatchedAuthStoreBundle'],
   ['authstore-circuit-breaker', 'assets/useAuthStore-Aw1au7RF.js', 'patchedAuthStoreBundleCache',
-    'function x(a){if(!a)return!1;if(typeof a=="object"){const t=a.status??a.statusCode;', 'getPatchedAuthStoreBundle'],
+    'function Ct(a){x(a)&&(ae.failureCount+=1,ae.blockedUntil=ta()+Ds,ae.reason=Os(a))}', 'getPatchedAuthStoreBundle'],
   ['community-chat-component', 'assets/Community-CEnEgsrd.js', 'patchedCommunityBundle',
     '};export{Is as default};', 'getPatchedCommunityBundle'],
   ['community-chat-render', 'assets/Community-CEnEgsrd.js', 'patchedCommunityBundle',
