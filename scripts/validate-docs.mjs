@@ -1035,7 +1035,22 @@ if (existsSync(DOCS_DIR)) {
       } else if (shipped.test(entry.name)) {
         const source = join(dir, entry.name), served = join(ROOT, 'public/docs', next);
         compared++;
-        if (!existsSync(served) || !readFileSync(source).equals(readFileSync(served))) mismatches.push(next);
+        if (!existsSync(served)) { mismatches.push(next); continue; }
+        if (readFileSync(source).equals(readFileSync(served))) continue;
+        // The search index embeds a `built` timestamp, and the CI freshness
+        // gate regenerates docs/assets/search-index.json in the working tree
+        // before this script runs — so a byte comparison against the
+        // committed served copy differs on the timestamp alone, every run,
+        // no matter what is committed. The freshness gate already learned
+        // this lesson and compares content with `built` stripped; do the
+        // same here so parity judges the index by its content, not its clock.
+        if (next === 'assets/search-index.json') {
+          try {
+            const strip = (f) => { const j = JSON.parse(readFileSync(f, 'utf8')); delete j.built; return JSON.stringify(j); };
+            if (strip(source) === strip(served)) continue;
+          } catch { /* unparseable — fall through and report the mismatch */ }
+        }
+        mismatches.push(next);
       }
     }
   }
