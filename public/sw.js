@@ -252,7 +252,13 @@ self.addEventListener('install', (event) => {
     if (!coreShell || !coreOffline) {
       throw new Error('Isotope SW precache incomplete: core shell missing, keeping previous worker');
     }
-    await self.skipWaiting();
+    // Do NOT skipWaiting here. The app's update UI (Workbox client in the
+    // usePWA bundle) only offers its "Update" button while a new worker sits
+    // in the waiting state; activating immediately starved that flow, so the
+    // button never appeared and the running app never updated. The worker
+    // now waits: the button posts SKIP_WAITING (handled below), and a worker
+    // nobody confirms still takes over once every tab is closed. A first
+    // install has no incumbent worker, so it activates immediately anyway.
   })());
 });
 

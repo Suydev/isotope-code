@@ -3664,6 +3664,41 @@ const UPDATE_COMMAND_DIALOG_SCRIPT = `<script>
 // server.mjs mtime). A small client script compares it to the stamp the browser
 // last saw in localStorage; when it differs, a floating pill appears that opens
 // the update dialog, so the user can apply updates from inside the app.
+// Content digest of the shipped app build (shell, entry bundle, service
+// worker, this server). The VERSION file and server.mjs mtime barely move —
+// the VERSION sha is a pinned release string and hosted file mtimes are
+// stable across rebuilds — so a stamp built from them alone never changed
+// when the app code changed, and everything keyed on it (SW cache names,
+// the reload guard's one-shot allowance) treated every deploy as the same
+// build. Hashing the content makes the stamp track the build itself, on
+// any host, with no deploy-specific env vars involved.
+let _buildContentHash = null;
+function buildContentHash() {
+  if (_buildContentHash) return _buildContentHash;
+  try {
+    const h = crypto.createHash('sha256');
+    const files = [
+      path.join(__dirname, 'index.html'),
+      path.join(PUBLIC_DIR, 'sw.js'),
+      path.join(__dirname, 'server.mjs'),
+    ];
+    try {
+      const assetsDir = path.join(PUBLIC_DIR, 'assets');
+      for (const name of fs.readdirSync(assetsDir)) {
+        if (/^index-.*\.js$/.test(name)) files.push(path.join(assetsDir, name));
+      }
+    } catch (e) {}
+    for (const f of files) {
+      try { h.update(fs.readFileSync(f)); } catch (e) {}
+      h.update(f);
+    }
+    _buildContentHash = h.digest('hex').slice(0, 12);
+  } catch (e) {
+    _buildContentHash = 'nocontent';
+  }
+  return _buildContentHash;
+}
+
 function currentBuildStamp() {
   try {
     const v = (typeof LOCAL_VERSION !== 'undefined' && LOCAL_VERSION) ? LOCAL_VERSION : readLocalVersionInfo();
@@ -3672,6 +3707,7 @@ function currentBuildStamp() {
       const st = fs.statSync(path.join(__dirname, 'server.mjs'));
       stamp += '|' + String(st.mtimeMs);
     } catch (e) {}
+    stamp += '|c' + buildContentHash();
     return stamp;
   } catch (e) {
     return 'unknown';
@@ -3887,7 +3923,11 @@ const AUTH_GUARD_SCRIPT = buildAuthGuardScript();
 const RELOAD_GUARD_VERSION = (() => {
   try {
     const v = readLocalVersionInfo();
-    return String(v.version || '0.0.0') + '-' + String(v.sha || 'unknown').slice(0, 12);
+    // The build token rides along so the one-shot allowance resets on every
+    // real build change. Keyed on the VERSION file alone it never rotated —
+    // the first SW update set the localStorage flag and every later update's
+    // reload was blocked as a "repeat" for the life of that VERSION string.
+    return String(v.version || '0.0.0') + '-' + String(v.sha || 'unknown').slice(0, 12) + '-' + currentBuildToken();
   } catch {
     return '0.0.0-unknown';
   }
