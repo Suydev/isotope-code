@@ -30,8 +30,21 @@
  * CI: `npm run test:check-user-role`
  */
 import fs from 'node:fs';
-import { DatabaseSync } from 'node:sqlite';
 import { fileURLToPath } from 'node:url';
+
+// node:sqlite only exists in Node >= 22.5. CI also runs this suite on
+// Node 20, where the static import itself throws ERR_UNKNOWN_BUILTIN_MODULE
+// before a single assertion runs — failing the job for a runtime-version
+// reason that says nothing about the code under test. Import it dynamically
+// and skip loudly there; the Node 22 job in the same matrix still runs
+// every assertion, so the gate keeps its teeth where it can run.
+let DatabaseSync;
+try {
+  ({ DatabaseSync } = await import('node:sqlite'));
+} catch {
+  console.log('  ⚠️ SKIPPED: node:sqlite is unavailable in ' + process.version + ' (needs Node >= 22.5); this suite still runs in the Node 22 CI job.');
+  process.exit(0);
+}
 
 const ROOT = process.env.ROOT || fileURLToPath(new URL('..', import.meta.url));
 const DUMPS = [`${ROOT}/isotope-complete.sql`, `${ROOT}/sql/isotope-schema-restore.sql`];
