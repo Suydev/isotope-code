@@ -202,6 +202,21 @@ async function networkFirstNavigation(request) {
       )
     });
   }
+  // The current shell cache can be empty right after a service-worker update
+  // whose precache did not land (flaky network, app backgrounded, slow cold
+  // start). A previous version's shell cache is a far better fallback than
+  // the emergency text: the shell it serves loads its assets network-first
+  // and self-updates. Only give up when no cache anywhere has the shell.
+  const anyShell = await caches.match('/index.html');
+  if (anyShell) {
+    return new Response(anyShell.body, {
+      status: anyShell.status,
+      statusText: anyShell.statusText,
+      headers: Object.fromEntries(
+        [...anyShell.headers].filter(([k]) => k.toLowerCase() !== 'content-encoding')
+      )
+    });
+  }
   const offline = await caches.match('/offline.html');
   if (offline) return offline;
   return new Response('Isotope is offline and the app shell is not cached yet.', {
@@ -225,15 +240,33 @@ self.addEventListener('install', (event) => {
         } catch (_) {}
       })
     );
+    // Never activate a worker whose core shell did not land. If the precache
+    // ran at a bad moment (offline, backgrounded, timed out), activating
+    // anyway would delete the previous worker's good caches in activate()
+    // and strand the user on the "app shell is not cached yet" text with no
+    // way to recover offline. Failing the install keeps the old worker —
+    // and its intact caches — in control; the browser retries the update
+    // on a later visit.
+    const coreShell = await cache.match('/index.html');
+    const coreOffline = await cache.match('/offline.html');
+    if (!coreShell || !coreOffline) {
+      throw new Error('Isotope SW precache incomplete: core shell missing, keeping previous worker');
+    }
     await self.skipWaiting();
   })());
 });
 
 self.addEventListener('activate', (event) => {
   event.waitUntil((async () => {
+    // Only retire the previous caches once this worker's shell cache is
+    // proven populated. If it is somehow empty, the old caches stay as the
+    // navigation fallback (networkFirstNavigation searches every cache)
+    // instead of being deleted out from under the user.
+    const shell = await caches.open(SHELL_CACHE);
+    const shellReady = !!(await shell.match('/index.html'));
     const keys = await caches.keys();
     await Promise.all(keys.map((key) => {
-      if (key.startsWith(CACHE_PREFIX) && key !== SHELL_CACHE && key !== RUNTIME_CACHE) {
+      if (shellReady && key.startsWith(CACHE_PREFIX) && key !== SHELL_CACHE && key !== RUNTIME_CACHE) {
         return caches.delete(key);
       }
       return Promise.resolve(false);
