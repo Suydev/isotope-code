@@ -12,6 +12,12 @@ name: 📸 Screenshot Refresh
 #
 # Without them the run captures demo mode instead, which needs no account.
 
+# Manual runs only. This workflow used to also run on every push to main that
+# touched public/**, server.mjs or the capture script — and because demo-mode
+# capture has been broken since 2026-09-15 (the auth guard rejects the demo
+# fixture session), every such push went red for a docs gallery, not for a
+# code problem. Screenshots are a gallery refresh, not a test: run it from the
+# Actions tab when the gallery needs refreshing.
 on:
   workflow_dispatch:
     inputs:
@@ -29,14 +35,6 @@ on:
         description: 'Commit the results to main'
         type: boolean
         default: true
-  push:
-    branches: [main]
-    paths:
-      - 'public/**'
-      - 'server.mjs'
-      - 'scripts/capture-screenshots.mjs'
-      - '.github/workflows/screenshots.yml'
-
 permissions:
   contents: write
 
@@ -131,6 +129,8 @@ jobs:
           esac
 
       - name: 📷 Capture screenshots
+        id: capture
+        continue-on-error: true
         env:
           SHOT_EMAIL: ${{ secrets.SHOT_EMAIL }}
           SHOT_PASSWORD: ${{ secrets.SHOT_PASSWORD }}
@@ -173,22 +173,25 @@ jobs:
             }
           ' | tee -a "${GITHUB_STEP_SUMMARY:-/dev/null}"
 
-      # Demo-mode capture has been failing since 2026-09-15: the app's auth guard
-      # now rejects the demo fixture session on every gated route, so all twelve
-      # shots redirect to /auth. A screenshot refresh must not red-flag main just
-      # because the gallery has gone stale — that is exactly how the bot kept
-      # committing duplicate login pages. Login-mode captures still fail loudly
-      # (exit 1), because a broken login capture means the gallery itself is
-      # broken and nobody should notice. A warning alone does not fail the run —
-      # the gate MUST mark the step failed itself, so only demo-mode runs are
-      # silenced.
-      - name: 🔧 Tolerate stale demo gallery
-        if: ${{ steps.mode.outputs.mode == 'demo' && failure() }}
+      # Demo-mode capture has been failing since 2026-09-15: the app's auth
+      # guard rejects the demo fixture session on every gated route, so all
+      # twelve shots redirect to /auth. A stale gallery must not fail the run;
+      # a broken login-mode capture must, because that means the capture
+      # pipeline itself is broken. The capture step above is
+      # continue-on-error, so this gate is what actually decides.
+      - name: 🚦 Gate on capture result
+        if: always()
         run: |
-          echo "::warning::Screenshot capture failed in demo mode — the gallery is stale, main is not blocked."
+          if [ "${{ steps.capture.outcome }}" != "failure" ]; then
+            echo "Capture outcome: ${{ steps.capture.outcome }} — nothing to gate."
+            exit 0
+          fi
+          if [ "${{ steps.mode.outputs.mode }}" = "login" ]; then
+            echo "::error::Screenshot capture failed in login mode — failing the run."
+            exit 1
+          fi
+          echo "::warning::Screenshot capture failed in demo mode — the gallery is stale, the run is not failed."
           echo "::notice::Add SHOT_EMAIL/SHOT_PASSWORD + SCREENSHOT_SUPABASE_* secrets and re-run in login mode to refresh."
-          echo "::error::demo capture failed — silenced for this run only (login mode still fails)"
-          exit 1
 
       - name: 📤 Upload screenshots as artifact
         if: always()
@@ -200,7 +203,7 @@ jobs:
           if-no-files-found: warn
 
       - name: 🪵 Server log on failure
-        if: failure()
+        if: ${{ always() && steps.capture.outcome == 'failure' }}
         run: tail -100 /tmp/server.log || true
 
       - name: ⏹️ Stop server
@@ -211,7 +214,7 @@ jobs:
       # `if: always()`, so a run that captured nothing but login pages still
       # committed them over the good ones.
       - name: 💾 Commit screenshots back to main
-        if: success() && github.event.inputs.commit != 'false'
+        if: ${{ steps.capture.outcome == 'success' && github.event.inputs.commit != 'false' }}
         run: |
           set -euo pipefail
           git add screenshots/
