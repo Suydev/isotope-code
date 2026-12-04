@@ -313,6 +313,13 @@ self.addEventListener('fetch', (event) => {
   let url;
   try { url = new URL(request.url); } catch { return; }
   if (url.origin !== self.location.origin) return;
+  // Docs are static files with their own assets — the app SW must never
+  // intercept them. A poisoned runtime-cache entry for /docs/assets/site.css
+  // (fetched through this handler's network-first path during a deploy
+  // window) left every docs page unstyled while the origin served the file
+  // fine; the app's refresh modal then masked the real failure. Let the
+  // browser fetch docs pages and assets natively.
+  if (url.pathname === '/docs' || url.pathname.startsWith('/docs/')) return;
   if (url.pathname === '/api/version' || url.pathname === '/api/health') {
     event.respondWith((async () => {
       try {
