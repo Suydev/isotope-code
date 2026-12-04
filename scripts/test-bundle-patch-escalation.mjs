@@ -127,7 +127,7 @@ const MUTATIONS = [
   // Auth bridge: a missed anchor serves the shipped file, whose fallback
   // credentials point at the UPSTREAM Supabase project, not this install's.
   ['authbridge-fallback-creds', 'auth-bridge.js', 'patchedAuthBridge',
-    "var DEFAULT_SUPA_URL = 'https://vteqquoqvksshmfhuepu.supabase.co';", 'getPatchedAuthBridge'],
+    "var DEFAULT_SUPA_URL = 'https://ifcigxxzyncbacqlewhg.supabase.co';", 'getPatchedAuthBridge'],
   ['focus-audio-url', 'assets/Focus-B4gLsWoP.js', 'patchedFocusBundle',
     'https://raw.githubusercontent.com/cookiecaker/Rain-World-Sounds/main/Ambient%20Sounds/AM_R', 'getPatchedFocusBundle'],
 ];
