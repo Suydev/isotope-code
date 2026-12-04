@@ -1,89 +1,143 @@
 {
-  "captured_at": "2026-08-27T17:54:57.625Z",
+  "captured_at": "2026-12-04T19:15:55.134Z",
   "base_url": "http://127.0.0.1:3000",
+  "mode": "signed in",
+  "scale": 2,
   "screenshots": [
     {
       "key": "hero-dashboard",
       "file": "hero-dashboard.png",
       "path": "screenshots/hero-dashboard.png",
-      "description": "Main dashboard with stats, streak, timer",
+      "description": "Today dashboard — next task, exam pressure, study progress",
       "viewport": {
-        "width": 1440,
-        "height": 1000
+        "width": 1920,
+        "height": 1080
       },
-      "url": "http://127.0.0.1:3000/?demo=1",
+      "scale": 2,
+      "url": "http://127.0.0.1:3000/dashboard",
+      "dimensions": "3840x2160",
+      "distinct_colours": 57,
+      "dominant_share": 0.3806,
+      "sha256": "10a513e72a92031ff973a5826ef60ae9fadd1a5bbe5b9d104753c18c87a3e748",
       "status": "captured"
     },
     {
       "key": "focus-timer",
       "file": "focus-timer.png",
       "path": "screenshots/focus-timer.png",
-      "description": "Focus timer with subject/task selected",
+      "description": "Focus timer with subject, chapter and task attached",
       "viewport": {
-        "width": 1440,
-        "height": 1000
+        "width": 1920,
+        "height": 1080
       },
-      "url": "http://127.0.0.1:3000/focus?demo=1",
+      "scale": 2,
+      "url": "http://127.0.0.1:3000/focus",
+      "dimensions": "3840x2160",
+      "distinct_colours": 62,
+      "dominant_share": 0.8849,
+      "sha256": "19bc173da2154c974d2408646751cd8868ad50ffd0b95a3a8ddddde49c35bc77",
       "status": "captured"
     },
     {
       "key": "analytics",
       "file": "analytics.png",
       "path": "screenshots/analytics.png",
-      "description": "Analytics charts — weekly hours, subject breakdown",
+      "description": "Study analytics — weekly hours and subject breakdown",
       "viewport": {
-        "width": 1440,
-        "height": 1000
+        "width": 1920,
+        "height": 1080
       },
-      "url": "http://127.0.0.1:3000/analytics?demo=1",
+      "scale": 2,
+      "url": "http://127.0.0.1:3000/analytics",
+      "dimensions": "3840x2160",
+      "distinct_colours": 45,
+      "dominant_share": 0.9517,
+      "sha256": "80c3514e0e141810f2327e88f7952ab6d7ee51a1ea5086361ff5ce544558ff22",
       "status": "captured"
     },
     {
       "key": "syllabus",
       "file": "syllabus.png",
       "path": "screenshots/syllabus.png",
-      "description": "Syllabus progress with chapter breakdown",
+      "description": "Syllabus tracker with chapter and topic progress",
       "viewport": {
-        "width": 1440,
-        "height": 1000
+        "width": 1920,
+        "height": 1080
       },
-      "url": "http://127.0.0.1:3000/syllabus?demo=1",
+      "scale": 2,
+      "url": "http://127.0.0.1:3000/syllabus",
+      "dimensions": "3840x2160",
+      "distinct_colours": 64,
+      "dominant_share": 0.9599,
+      "sha256": "2b903b4cc16ea231308c4c750e5cd6060ed1d21465d9dac5ae0465b1260a3292",
       "status": "captured"
     },
     {
       "key": "tasks",
       "file": "tasks.png",
       "path": "screenshots/tasks.png",
-      "description": "Task manager with priorities and due dates",
+      "description": "Student task manager with priorities and due dates",
       "viewport": {
-        "width": 1440,
-        "height": 1000
+        "width": 1920,
+        "height": 1080
       },
-      "url": "http://127.0.0.1:3000/tasks?demo=1",
+      "scale": 2,
+      "url": "http://127.0.0.1:3000/tasks",
+      "dimensions": "3840x2160",
+      "distinct_colours": 61,
+      "dominant_share": 0.7742,
+      "sha256": "a1482ef1657007d9e87e60b94d980b159a1dc7066aa2f27f843b85f6888f7c55",
       "status": "captured"
     },
     {
       "key": "exams",
       "file": "exams.png",
       "path": "screenshots/exams.png",
-      "description": "Exam countdown and mock test analytics",
+      "description": "Exam planner — countdowns, mocks and readiness",
       "viewport": {
-        "width": 1440,
-        "height": 1000
+        "width": 1920,
+        "height": 1080
       },
-      "url": "http://127.0.0.1:3000/exams?demo=1",
+      "scale": 2,
+      "url": "http://127.0.0.1:3000/exams",
+      "dimensions": "3840x2160",
+      "distinct_colours": 50,
+      "dominant_share": 0.5978,
+      "sha256": "3e45308d928077a352f54d6f925fe22305f2b0bdb7030a175e7d4d1e849b9663",
+      "status": "captured"
+    },
+    {
+      "key": "study-planner",
+      "file": "study-planner.png",
+      "path": "screenshots/study-planner.png",
+      "description": "Study planner — the next seven days from real deadlines",
+      "viewport": {
+        "width": 1920,
+        "height": 1080
+      },
+      "scale": 2,
+      "url": "http://127.0.0.1:3000/study",
+      "dimensions": "3840x2160",
+      "distinct_colours": 79,
+      "dominant_share": 0.8638,
+      "sha256": "d2c58e536f4824a33c7e46e5094be094e68d467fe677d502079382c6cbc71683",
       "status": "captured"
     },
     {
       "key": "community",
       "file": "community.png",
       "path": "screenshots/community.png",
-      "description": "Groups, leaderboard, challenges",
+      "description": "Study groups, leaderboard and challenges",
       "viewport": {
-        "width": 1440,
-        "height": 1000
+        "width": 1920,
+        "height": 1080
       },
-      "url": "http://127.0.0.1:3000/community?demo=1",
+      "scale": 2,
+      "url": "http://127.0.0.1:3000/community",
+      "dimensions": "3840x2160",
+      "distinct_colours": 77,
+      "dominant_share": 0.7422,
+      "sha256": "3b6f5fe3ab9c08a32ebad05fdc926306e9a5f78b68cf30b5af007d4193ca61e3",
       "status": "captured"
     },
     {
@@ -92,22 +146,49 @@
       "path": "screenshots/settings-sync.png",
       "description": "Cloud sync status and profile settings",
       "viewport": {
-        "width": 1440,
-        "height": 1000
+        "width": 1920,
+        "height": 1080
       },
-      "url": "http://127.0.0.1:3000/settings?demo=1",
+      "scale": 2,
+      "url": "http://127.0.0.1:3000/settings",
+      "dimensions": "3840x2160",
+      "distinct_colours": 97,
+      "dominant_share": 0.8976,
+      "sha256": "77bf2c8bd333878afc4164e770c1ef9d798fb6f6a241d8b32f95f6ad17bfb1ee",
+      "status": "captured"
+    },
+    {
+      "key": "landing",
+      "file": "landingpage.png",
+      "path": "screenshots/landingpage.png",
+      "description": "Public landing page",
+      "viewport": {
+        "width": 1920,
+        "height": 1080
+      },
+      "scale": 2,
+      "url": "http://127.0.0.1:3000/",
+      "dimensions": "3840x41336",
+      "distinct_colours": 48,
+      "dominant_share": 0.7848,
+      "sha256": "060ce2daeffc90220f6a73572c168ee51b4252ad46e5ef5f2ec5425458261f15",
       "status": "captured"
     },
     {
       "key": "mobile-dashboard",
       "file": "mobile-dashboard.png",
       "path": "screenshots/mobile-dashboard.png",
-      "description": "Mobile responsive dashboard",
+      "description": "Mobile dashboard",
       "viewport": {
-        "width": 390,
-        "height": 844
+        "width": 430,
+        "height": 932
       },
-      "url": "http://127.0.0.1:3000/?demo=1",
+      "scale": 2,
+      "url": "http://127.0.0.1:3000/dashboard",
+      "dimensions": "860x1864",
+      "distinct_colours": 90,
+      "dominant_share": 0.5271,
+      "sha256": "81c3ba1d423dc13ec6aac0764e8c344058a2adeab1053adf9ec389c7669c4dbb",
       "status": "captured"
     },
     {
@@ -116,11 +197,17 @@
       "path": "screenshots/mobile-focus.png",
       "description": "Mobile focus timer",
       "viewport": {
-        "width": 390,
-        "height": 844
+        "width": 430,
+        "height": 932
       },
-      "url": "http://127.0.0.1:3000/focus?demo=1",
+      "scale": 2,
+      "url": "http://127.0.0.1:3000/focus",
+      "dimensions": "860x1864",
+      "distinct_colours": 91,
+      "dominant_share": 0.4754,
+      "sha256": "eb6811aa4ee843110b13f10ad01a67ca1ea1f9594495ea0d43320371817356e1",
       "status": "captured"
     }
-  ]
+  ],
+  "duplicate_groups": []
 }
