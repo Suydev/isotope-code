@@ -896,6 +896,14 @@ async function ensureSchema() {
 
   // Step 3: routing. Deep links are preserved unless their resolved boot state
   // contradicts the target, because UNKNOWN must never render onboarding.
+  // Demo-capture exemption: the screenshot harness (capture-screenshots.mjs
+  // --demo) flags the page via addInitScript BEFORE any page script runs, and
+  // the bundle's demo gate already keys on the same flag. Demo capture has no
+  // Supabase session by design, so without this exemption the signed-out
+  // branch below rewrites every protected demo route to /auth before React
+  // mounts and the demo workspace can never render. No real user ever has
+  // this flag, so signed-out protection is unchanged for everyone else.
+  const isDemoCapture = window.__ISO_DEMO_CAPTURE === true;
   const currentPath = window.location.pathname;
   const isRoot      = (currentPath === '/' || currentPath === '');
   const isOnboardingPath = currentPath === '/onboarding' || currentPath.startsWith('/onboarding/');
@@ -917,7 +925,7 @@ async function ensureSchema() {
     else if (incomplete) window.history.replaceState(null, '', '/onboarding');
     else if (bootDecision?.state === BOOT_STATES.SYNC_FAILED) window.history.replaceState(null, '', '/dashboard'); // cloud unreachable → local data
     else window.history.replaceState(null, '', '/onboarding'); // unknown state → onboarding (safe default)
-  } else if (!session && (isProtectedPath || isOnboardingPath)) {
+  } else if (!session && !isDemoCapture && (isProtectedPath || isOnboardingPath)) {
     window.history.replaceState(null, '', '/auth');
   } else if (session && completed && isOnboardingPath) {
     window.history.replaceState(null, '', '/dashboard');

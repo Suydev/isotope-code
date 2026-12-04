@@ -3866,6 +3866,15 @@ function buildAuthGuardScript() {
   });
   if (isPublic) return; // Public page — no auth required
 
+  // Screenshot-capture exemption: the harness (capture-screenshots.mjs --demo)
+  // flags the page via Playwright addInitScript, which runs before ANY page
+  // script including this one, and the bundle's demo gate keys on the same
+  // flag. Demo capture has no Supabase session by design, so without this
+  // exemption the boot-state listener below bounces every protected demo
+  // route to /auth before React can render the demo workspace. No real user
+  // ever has this flag, so the guard is unchanged for everyone else.
+  if (window.__ISO_DEMO_CAPTURE === true) return;
+
   // ── Session check ────────────────────────────────────────────────────────────
   function getStoredSessionEvidence() {
     try {
