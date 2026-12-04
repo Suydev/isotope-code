@@ -3409,3 +3409,59 @@ mark.hl.fading {
 @media (prefers-reduced-motion: reduce) {
   .sidebar-search { transition: none; }
 }
+
+/* ============================================================================
+   Colour discipline — professional palette pass (2026-12-04)
+   ----------------------------------------------------------------------------
+   The docs had accumulated every decorative colour effect at once: drifting
+   violet/magenta/blue aurora fields, a pink→purple→indigo banner, a rainbow
+   conic border with a blurred glow, gradient headline text, a glowing CTA,
+   blurred colour orbs and a liquid-gradient photo backdrop. Individually
+   defensible, together they read as generated rather than designed.
+
+   The professional scheme is the one the token layer already defines:
+   near-neutral surfaces, hairline borders, and ONE brand violet used only
+   where it means something (links, the primary action, the emphasis word —
+   always as a flat colour, never a gradient, never a glow). Everything
+   below removes decoration, not layout: structure, type and spacing are
+   untouched.
+   ========================================================================= */
+
+/* Drifting colour fields and blurred orbs: gone. The hero keeps the fine
+   neutral gridlines, which read as engineering rather than atmosphere. */
+.aurora, .orbs { display: none !important; }
+.mesh::before, .mesh::after { background: none; animation: none; }
+
+/* Liquid-gradient photo backdrop: flat page background instead. Glass
+   panels keep their translucency over the flat surface. */
+.liquid-bg { display: none !important; }
+
+/* Emphasis word: flat brand colour, not a violet→magenta→indigo gradient. */
+.hero-title .swap > span {
+  background: none;
+  -webkit-background-clip: initial;
+          background-clip: initial;
+  -webkit-text-fill-color: currentColor;
+  color: var(--brand-dim);
+}
+
+/* Primary action: one flat colour, no gradient, no coloured glow shadow. */
+.btn.brand { background: var(--brand-strong); box-shadow: none; }
+.btn.brand:hover { background: #5b21b6; box-shadow: none; }
+
+/* Spinning gradient ring on the secondary button: a static hairline. */
+.btn.ring::before { background: var(--c-border-strong); animation: none; }
+
+/* Rainbow conic border + blurred glow: a plain 1px border, no glow layer. */
+.edge-card::before { background: var(--c-border-strong); animation: none; }
+.edge-card::after { display: none; }
+
+/* Pink→purple→indigo banner: a flat ink band. White text keeps its
+   contrast on a single dark neutral in both themes. */
+.banner { background: #17131f; }
+.banner::before { background: none; }
+.banner-icon { filter: none; }
+.banner h1, .banner h2 { text-shadow: none; }
+
+/* Violet wash inside bento cells: removed. */
+.bento-cell .wash { background: none; }
