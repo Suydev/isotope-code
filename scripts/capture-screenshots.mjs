@@ -324,6 +324,77 @@ function fetchSession() {
   });
 }
 
+/**
+ * Download the account's canonical cloud backup (backups/latest.json) with
+ * the capture session's own JWT and return its `data` collections object.
+ */
+function fetchCloudBackupData(sessionRaw) {
+  return new Promise(res => {
+    let session;
+    try { session = JSON.parse(sessionRaw); } catch { return res(null); }
+    const token = session.access_token || (session.session && session.session.access_token) || '';
+    const userId = (session.user && session.user.id) || (session.session && session.session.user && session.session.user.id) || '';
+    if (!token || !userId || !SUPA_URL || !SUPA_ANON) return res(null);
+    let u;
+    try { u = new URL(`${SUPA_URL}/storage/v1/object/user-content/${userId}/backups/latest.json`); } catch { return res(null); }
+    const lib = u.protocol === 'http:' ? http : https;
+    const req = lib.request(u, {
+      method: 'GET',
+      headers: { apikey: SUPA_ANON, Authorization: `Bearer ${token}` },
+    }, r => {
+      let d = '';
+      r.on('data', c => d += c);
+      r.on('end', () => {
+        try {
+          const j = JSON.parse(d);
+          const data = j && j.data && typeof j.data === 'object' ? j.data : null;
+          if (data) return res(data);
+          warn(`Cloud backup download returned HTTP ${r.statusCode} without a data object`);
+          res(null);
+        } catch { res(null); }
+      });
+    });
+    req.on('error', e => { warn(`Cloud backup download failed: ${e.message}`); res(null); });
+    req.setTimeout(20000, () => { req.destroy(); warn('Cloud backup download timed out'); res(null); });
+    req.end();
+  });
+}
+
+/**
+ * Seed the app's localStorage collections from the cloud backup.
+ *
+ * The app is local-first: its stores hydrate from the isotope_*_v2 keys and
+ * prefer localStorage over IndexedDB (public/sync/local-data-adapter.js).
+ * The current build never applies the cloud backup to a fresh browser's
+ * local stores — the injected sync engine's browser dependencies
+ * (IsotopeLocalDataAdapter, IsotopeBackupNormalizer, __isoBuildBackup) are
+ * never loaded by any bundle — so without this seeding the workspace
+ * photographs as empty no matter what the account holds in the cloud.
+ * Profile and timer state are deliberately NOT seeded: the profile comes
+ * from the server bootstrap (the capture account's own identity) and the
+ * timer starts idle.
+ */
+function seedInitScript(data) {
+  const collections = {
+    isotope_subjects_v2: data.subjects,
+    isotope_tasks_v2: data.tasks,
+    isotope_sessions_v2: data.sessions,
+    isotope_habits_v2: data.habits,
+    isotope_tests_v2: data.tests,
+    isotope_exams_v2: data.exams,
+    isotope_mock_tests_v2: data.mockTests,
+    isotope_daily_logs_v2: data.dailyLogs,
+  };
+  const payload = {};
+  for (const [key, value] of Object.entries(collections)) {
+    payload[key] = JSON.stringify(Array.isArray(value) ? value : []);
+  }
+  return `(function(){try{
+    var seed = ${JSON.stringify(payload)};
+    for (var k in seed) localStorage.setItem(k, seed[k]);
+  }catch(e){}})();`;
+}
+
 /** Plant the session using the same storage keys auth-bridge.js reads. */
 function sessionInitScript(raw, ref) {
   return `(function(){try{
@@ -505,12 +576,19 @@ ok(`Server is up at ${BASE_URL}`);
 
 mkdirSync(OUT_DIR, { recursive: true });
 
-let sessionRaw = null, supaRef = '';
+let sessionRaw = null, supaRef = '', seedData = null;
 if (LOGIN) {
   sessionRaw = await fetchSession();
   if (sessionRaw) {
     try { supaRef = new URL(SUPA_URL).hostname.split('.')[0]; } catch {}
     ok(`Signed in as ${SHOT_EMAIL} (project ${supaRef})`);
+    seedData = await fetchCloudBackupData(sessionRaw);
+    if (seedData) {
+      const n = key => (Array.isArray(seedData[key]) ? seedData[key].length : 0);
+      ok(`Cloud backup downloaded for local seeding (${n('subjects')} subjects, ${n('tasks')} tasks, ${n('exams')} exams, ${n('habits')} habits, ${n('sessions')} sessions)`);
+    } else {
+      warn('No cloud backup available to seed local data; workspace will photograph as the account\'s local state (likely empty).');
+    }
   } else {
     // Not a warning to shrug at: without a session every gated route redirects
     // to /auth, and the whole gallery becomes twelve copies of the login page.
@@ -552,6 +630,7 @@ for (const route of toCapture) {
   // seeded, / correctly redirects to /dashboard and the route "fails" even
   // though the app behaved as designed (run #85).
   if (sessionRaw && supaRef && !route.public) await context.addInitScript(sessionInitScript(sessionRaw, supaRef));
+  if (seedData && !route.public) await context.addInitScript(seedInitScript(seedData));
   if (DEMO) await context.addInitScript(DEMO_INIT_SCRIPT);
 
   const page = await context.newPage();
