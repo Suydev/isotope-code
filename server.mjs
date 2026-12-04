@@ -2748,6 +2748,18 @@ function buildLocalDataGuardScript() {
 }
 const LOCAL_DATA_GUARD_SCRIPT = buildLocalDataGuardScript();
 
+// ── Presshaus palette (2026-12-04) ────────────────────────────────────────────
+// Charles Liu's colour system applied to the marketing pages: charcoal base,
+// warm cream type, ONE accent (brand violet) used big. The same values were
+// appended to public/assets/marketing-*.css (commit 41455a7) but precached
+// clients never re-fetched that file, so the palette is ALSO delivered here:
+// injected into every served page's <head>, with doubled-class specificity
+// and !important so it wins over the bundle's .marketing-page definitions
+// regardless of load order or cache state. Keep both copies in sync.
+const PRESSHAUS_STYLE = `<style id="presshaus-palette">
+.marketing-page.marketing-page{--mk-paper:#111111!important;--mk-paper-raised:#1D1C1B!important;--mk-paper-deep:#0B0B0A!important;--mk-ink:#E6E0D2!important;--mk-muted:#A79F8D!important;--mk-line:rgba(230,224,210,.18)!important;--mk-line-strong:rgba(230,224,210,.55)!important;--mk-orange:#8B5CF6!important;--mk-orange-deep:#7C3AED!important;--mk-green:#8B5CF6!important}
+</style>`;
+
 // ── Combined premium bypass + profile upgrade ─────────────────────────────────
 //
 // TWO mechanisms work together:
@@ -4347,7 +4359,7 @@ function injectScripts(html, req) {
   // file, so this cannot produce invalid markup there.
   let out = html
     .replace('<!--SEO_HEAD-->', req ? seoHeadTags(req) : '')
-    .replace('</head>', ORIGIN_SCRIPT + LOCAL_DATA_GUARD_SCRIPT + AUTH_GUARD_SCRIPT + '</head>');
+    .replace('</head>', ORIGIN_SCRIPT + LOCAL_DATA_GUARD_SCRIPT + AUTH_GUARD_SCRIPT + PRESSHAUS_STYLE + '</head>');
   // NOTE (2026-12-04): this comment also serves as a build-token rotation.
   // The Presshaus palette deploy changed only public/assets/marketing-*.css,
   // which does not feed buildContentHash — so no new SW installed and browsers
