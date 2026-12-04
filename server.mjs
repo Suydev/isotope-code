@@ -11475,7 +11475,25 @@ ${nFail === 0 && manualPending > 0 ? `<div class="fix-bar"><div style="flex:1"><
   fs.stat(filePath, (err, stat) => {
     if (!err && stat.isDirectory()) {
       const idxInDir = path.join(filePath, 'index.html');
-      fs.access(idxInDir, fs.constants.F_OK, (e) => e ? spaFallback() : serveFile(idxInDir));
+      fs.access(idxInDir, fs.constants.F_OK, (e) => {
+        if (e) { spaFallback(); return; }
+        // Docs pages reference their assets and sibling pages relatively
+        // (./assets/site.f26.css, ./dashboard.html, ./logo.svg). Serving a
+        // directory index at the slash-less URL (/docs instead of /docs/)
+        // makes the browser resolve those references against / — the CSS/JS
+        // land in the app assets tree, 404, and the page renders as plain
+        // unstyled HTML. Redirect docs-tree directory URLs to their
+        // trailing-slash form, like a conventional static server, so the
+        // relative references resolve inside the docs tree.
+        const isDocsDir = urlPath === '/docs' || urlPath.startsWith('/docs/');
+        if (isDocsDir && !urlPath.endsWith('/') && (req.method === 'GET' || req.method === 'HEAD')) {
+          const qs = req.url.includes('?') ? req.url.slice(req.url.indexOf('?')) : '';
+          res.writeHead(301, { Location: urlPath + '/' + qs });
+          res.end();
+          return;
+        }
+        serveFile(idxInDir);
+      });
     } else {
       serveFile(filePath);
     }
