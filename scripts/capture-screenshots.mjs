@@ -419,20 +419,42 @@ async function waitForRendered(page, route, timeout = 30000) {
   const primary = route.waitFor.split(',')[0].trim();
   const deadline = Date.now() + timeout;
   while (Date.now() < deadline) {
+    // The WelcomeTeaser ("PREPARE TO BE OVERWHELMED — ENTER THE SYSTEM") is a
+    // full-screen intro overlay shown until dismissed; run #83's artifact
+    // proved the "duplicate" dashboard/focus/community shots were photographs
+    // of IT, not of the routes (it has >120 chars of text and no
+    // .isotope-loading class, so it passed every readiness check). Dismiss it
+    // like a user would — tick "Don't show this masterpiece again" first so
+    // isotope_intro_seen persists and later routes skip it — and never treat
+    // a page as rendered while it is up.
+    try {
+      const teaserBtn = page.getByRole('button', { name: /ENTER THE SYSTEM/i });
+      if (await teaserBtn.isVisible()) {
+        const dontShow = page.locator('label', { hasText: /Don.t show this masterpiece again/i });
+        if (await dontShow.isVisible().catch(() => false)) await dontShow.click().catch(() => {});
+        await teaserBtn.click().catch(() => {});
+        await page.waitForTimeout(1200);
+        continue;
+      }
+    } catch { /* not present / navigating; fall through to the state check */ }
     let state = null;
     try {
       state = await page.evaluate((sel) => {
         const loading = !!document.querySelector('.isotope-loading');
+        const teaser = [...document.querySelectorAll('button')]
+          .some(b => /ENTER THE SYSTEM/.test(b.textContent || ''));
         const found = !!document.querySelector(sel);
         const text = (document.body?.innerText || '').trim().length;
-        return { loading, found, text };
+        return { loading, teaser, found, text };
       }, primary);
     } catch { /* navigating; retry */ }
-    if (state && !state.loading && state.found && state.text > 120) {
+    if (state && !state.loading && !state.teaser && state.found && state.text > 120) {
       await page.waitForTimeout(800);            // stability: still rendered?
       try {
         const again = await page.evaluate((sel) =>
-          !document.querySelector('.isotope-loading') && !!document.querySelector(sel), primary);
+          !document.querySelector('.isotope-loading')
+          && ![...document.querySelectorAll('button')].some(b => /ENTER THE SYSTEM/.test(b.textContent || ''))
+          && !!document.querySelector(sel), primary);
         if (again) return true;
       } catch { /* keep waiting */ }
     }
