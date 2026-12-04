@@ -1,0 +1,27 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="#8b5cf6" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" role="img" aria-label="Isotope logo">
+  <!-- One idea, executed once: the two orbits draw in with an expo-out ease,
+       staggered by 120 ms, then the nucleus settles in. Then stillness.
+       Single brand colour, original geometry, original stroke weight. -->
+  <path pathLength="100" stroke-dasharray="100" stroke-dashoffset="100"
+    d="M20.2 20.2c2.04-2.03.02-7.36-4.5-11.9-4.54-4.52-9.87-6.54-11.9-4.5-2.04 2.03-.02 7.36 4.5 11.9 4.54 4.52 9.87 6.54 11.9 4.5Z">
+    <animate attributeName="stroke-dashoffset" values="100; 0" keyTimes="0; 1"
+      calcMode="spline" keySplines="0.16 1 0.3 1" dur="0.9s" begin="0.1s" fill="freeze"/>
+  </path>
+  <path pathLength="100" stroke-dasharray="100" stroke-dashoffset="100"
+    d="M15.7 15.7c4.52-4.54 6.54-9.87 4.5-11.9-2.03-2.04-7.36-.02-11.9 4.5-4.52 4.54-6.54 9.87-4.5 11.9 2.03 2.04 7.36.02 11.9-4.5Z">
+    <animate attributeName="stroke-dashoffset" values="100; 0" keyTimes="0; 1"
+      calcMode="spline" keySplines="0.16 1 0.3 1" dur="0.9s" begin="0.22s" fill="freeze"/>
+  </path>
+  <g opacity="0">
+    <animate attributeName="opacity" values="0; 1" keyTimes="0; 1"
+      calcMode="spline" keySplines="0.16 1 0.3 1" dur="0.45s" begin="0.95s" fill="freeze"/>
+    <g transform="translate(12 12)">
+      <g>
+        <animateTransform attributeName="transform" type="scale"
+          values="0.4; 1" keyTimes="0; 1" calcMode="spline" keySplines="0.16 1 0.3 1"
+          dur="0.45s" begin="0.95s" fill="freeze"/>
+        <circle cx="0" cy="0" r="1"/>
+      </g>
+    </g>
+  </g>
+</svg>
