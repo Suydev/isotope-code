@@ -373,8 +373,17 @@ function fetchCloudBackupData(sessionRaw) {
  * Profile and timer state are deliberately NOT seeded: the profile comes
  * from the server bootstrap (the capture account's own identity) and the
  * timer starts idle.
+ *
+ * The keys are planted in BOTH the global namespace and the per-user
+ * namespace (isotope:user:<uid>:<key>), and isotope_active_user_id is set
+ * to the capture user. server.mjs's local-data guard scopes data per user:
+ * on a fresh browser it looks up the scoped keys, and finding none it
+ * CLEARS the global keys and the IndexedDB workspace before the app reads
+ * them (that is why run #89's global-only seeding photographed empty).
+ * With the scoped keys present, the guard restores them into the global
+ * keys the app hydrates from.
  */
-function seedInitScript(data) {
+function seedInitScript(data, userId) {
   const collections = {
     isotope_subjects_v2: data.subjects,
     isotope_tasks_v2: data.tasks,
@@ -387,8 +396,11 @@ function seedInitScript(data) {
   };
   const payload = {};
   for (const [key, value] of Object.entries(collections)) {
-    payload[key] = JSON.stringify(Array.isArray(value) ? value : []);
+    const json = JSON.stringify(Array.isArray(value) ? value : []);
+    payload[key] = json;
+    if (userId) payload[`isotope:user:${userId}:${key}`] = json;
   }
+  if (userId) payload.isotope_active_user_id = userId;
   return `(function(){try{
     var seed = ${JSON.stringify(payload)};
     for (var k in seed) localStorage.setItem(k, seed[k]);
@@ -576,12 +588,16 @@ ok(`Server is up at ${BASE_URL}`);
 
 mkdirSync(OUT_DIR, { recursive: true });
 
-let sessionRaw = null, supaRef = '', seedData = null;
+let sessionRaw = null, supaRef = '', seedData = null, seedUserId = '';
 if (LOGIN) {
   sessionRaw = await fetchSession();
   if (sessionRaw) {
     try { supaRef = new URL(SUPA_URL).hostname.split('.')[0]; } catch {}
     ok(`Signed in as ${SHOT_EMAIL} (project ${supaRef})`);
+    try {
+      const s = JSON.parse(sessionRaw);
+      seedUserId = (s.user && s.user.id) || (s.session && s.session.user && s.session.user.id) || '';
+    } catch {}
     seedData = await fetchCloudBackupData(sessionRaw);
     if (seedData) {
       const n = key => (Array.isArray(seedData[key]) ? seedData[key].length : 0);
@@ -630,7 +646,7 @@ for (const route of toCapture) {
   // seeded, / correctly redirects to /dashboard and the route "fails" even
   // though the app behaved as designed (run #85).
   if (sessionRaw && supaRef && !route.public) await context.addInitScript(sessionInitScript(sessionRaw, supaRef));
-  if (seedData && !route.public) await context.addInitScript(seedInitScript(seedData));
+  if (seedData && !route.public) await context.addInitScript(seedInitScript(seedData, seedUserId));
   if (DEMO) await context.addInitScript(DEMO_INIT_SCRIPT);
 
   const page = await context.newPage();
