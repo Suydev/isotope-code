@@ -354,8 +354,15 @@ function sessionInitScript(raw, ref) {
  * of the capture: set it, and make removeItem ignore that one key. Everything
  * else about Storage behaves normally. This is a test harness, and it is
  * confined to the capture process — no product code changes.
+ *
+ * One more thing the sticky flag alone cannot fix: the server patches the
+ * app's demo-mode gate (useAuthStore) to always return false, so the auth
+ * guard still bounces demo captures to /auth. The server's patch answers
+ * true only when window.__ISO_DEMO_CAPTURE is set, so this script sets it
+ * too. Real users never have the flag, so demo mode stays off for them.
  */
 const DEMO_INIT_SCRIPT = `(function(){try{
+  window.__ISO_DEMO_CAPTURE = true;
   var KEY = 'isotope-demo-mode';
   sessionStorage.setItem(KEY, '1');
   var proto = Object.getPrototypeOf(sessionStorage) || Storage.prototype;
