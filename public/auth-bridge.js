@@ -4,8 +4,8 @@
 (function () {
   'use strict';
 
-  var DEFAULT_SUPA_URL = 'https://vteqquoqvksshmfhuepu.supabase.co';
-  var DEFAULT_SUPA_ANON = 'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6InZ0ZXFxdW9xdmtzc2htZmh1ZXB1Iiwicm9sZSI6ImFub24iLCJpYXQiOjE3ODAwODU2NzUsImV4cCI6MjA5NTY2MTY3NX0.ZkRislOhJRQUjVa1y5ixu-xBhlgkXWWyZKI_CClWj64';
+  var DEFAULT_SUPA_URL = 'https://ifcigxxzyncbacqlewhg.supabase.co';
+  var DEFAULT_SUPA_ANON = 'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6ImlmY2lneHh6eW5jYmFjcWxld2hnIiwicm9sZSI6ImFub24iLCJpYXQiOjE3OTExODk3MTcsImV4cCI6MjEwNjc2NTcxN30.7jQrzDHviLjnQoH5k01JAhGWzueMXhMPjasNmbJMwKY';
   var __warnedFallback = false;
   function supaUrl() {
     if (window.__ISO_SUPA_URL__) return String(window.__ISO_SUPA_URL__).replace(/\/+$/, '');
