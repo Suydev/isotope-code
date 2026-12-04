@@ -4023,6 +4023,12 @@ const ERROR_BOUNDARY_SCRIPT = `<script>
   }
   window.__isoShowRefreshPrompt=function(detail){
     if(window.__isoRefreshPromptShown)return;
+    // Docs pages are static HTML with no app bundle and no #root: a failed
+    // docs asset (e.g. /docs/assets/site.js during a service-worker update)
+    // must never cover public documentation with the app's recovery modal —
+    // the docs still render and work without that asset, and neither refresh
+    // button can fix a failure the modal itself misattributes.
+    if(location.pathname.indexOf('/docs')===0)return;
     // First failure on this build: try to fix it silently. Only if that has
     // already been spent do we surface the prompt.
     if(_autoRecoverOnce(detail))return;
@@ -4074,8 +4080,11 @@ const ERROR_BOUNDARY_SCRIPT = `<script>
     if(tag!=='script'&&tag!=='link')return;
     var url=t.src||t.href||'';
     // Only app bundles — a failed third-party or font request must not take the
-    // whole page down.
-    if(url.indexOf('/assets/')===-1)return;
+    // whole page down. Match the app bundle PATH prefix, not a substring:
+    // /docs/assets/site.js contains '/assets/' but is a docs asset, and a
+    // docs page has no bundle to recover.
+    var upath=url; try{upath=new URL(url,location.href).pathname;}catch(_){}
+    if(upath.indexOf('/assets/')!==0)return;
     window.__isoShowRefreshPrompt(url);
   },true);
   window.onerror=function(msg,src,line,col,err){
@@ -5497,8 +5506,16 @@ function getPatchedAuthStoreBundle() {
     // Demo-mode gate: upstream gates app+community on a demo path/session flag.
     // This build moved the gate into the auth store (App no longer has it), so
     // the old getPatchedAppBundle block was removed and patched here instead.
+    //
+    // The gate is NOT simply forced off: the screenshot capture harness runs
+    // the app in demo mode (scripts/capture-screenshots.mjs --demo), and with
+    // the gate forced to false every demo capture was the login page. The gate
+    // now answers true only when the capture harness has flagged the page:
+    // Playwright's addInitScript sets window.__ISO_DEMO_CAPTURE before any
+    // bundle code runs, and no real user ever has that flag, so demo mode
+    // stays disabled for everyone except the screenshot process.
     const DEMO_GATE_FROM = 'ce=()=>typeof window>"u"?!1:Is(window.location.pathname)||window.sessionStorage.getItem(ut)==="1"';
-    const DEMO_GATE_TO   = 'ce=()=>!1';
+    const DEMO_GATE_TO   = 'ce=()=>typeof window>"u"?!1:window.__ISO_DEMO_CAPTURE===!0';
     if (patched.includes(DEMO_GATE_FROM)) {
       patched = patched.split(DEMO_GATE_FROM).join(DEMO_GATE_TO);
       console.log('[AuthStorePatch] Demo-mode gate disabled');
