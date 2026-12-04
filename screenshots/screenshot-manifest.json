@@ -1,5 +1,5 @@
 {
-  "captured_at": "2026-12-04T19:31:41.036Z",
+  "captured_at": "2026-12-04T19:42:17.686Z",
   "base_url": "http://127.0.0.1:3000",
   "mode": "signed in",
   "scale": 2,
@@ -35,7 +35,7 @@
       "dimensions": "3840x2160",
       "distinct_colours": 62,
       "dominant_share": 0.8849,
-      "sha256": "adc3c03273980ce4b968b3c658fd74ce38fce7e4347ffb9e90dbcf2dc37a1565",
+      "sha256": "a6621d1bb525cbd0c751e253d5c8e501e57724e0168dc6f28c76eeba9b1c52c9",
       "status": "captured"
     },
     {
@@ -51,8 +51,8 @@
       "url": "http://127.0.0.1:3000/analytics",
       "dimensions": "3840x2160",
       "distinct_colours": 44,
-      "dominant_share": 0.9517,
-      "sha256": "8598e01c775d8b1aa8bb72fc20b5dae002666de54e88f6370756aa886af166cd",
+      "dominant_share": 0.9518,
+      "sha256": "b88aa7cc5b2902f28aa82bf8a2a1760730199da5d9fe2c1d48809dad9e7ea7f2",
       "status": "captured"
     },
     {
@@ -69,7 +69,7 @@
       "dimensions": "3840x2160",
       "distinct_colours": 63,
       "dominant_share": 0.9599,
-      "sha256": "4f75a41afebf83dc3ef4e56122f8a3227f084b752ad88429bbef66508ff99513",
+      "sha256": "9ed4fa8e4dbe7fa49a3c0fc85388812ad28cdb80e79b03d3406d6339e153b7cc",
       "status": "captured"
     },
     {
@@ -86,7 +86,7 @@
       "dimensions": "3840x2160",
       "distinct_colours": 60,
       "dominant_share": 0.7742,
-      "sha256": "d40981d234da852d3cfbb25a07682a6eaa8c7b5a7eec33b54fb9dbff9bab908a",
+      "sha256": "fef3e4500f4c754062e167dd642fcd41b85a3b62a5c28a8c6221b502c5e1d1d8",
       "status": "captured"
     },
     {
@@ -103,7 +103,7 @@
       "dimensions": "3840x2160",
       "distinct_colours": 49,
       "dominant_share": 0.5978,
-      "sha256": "497a17b65b4d0562e62ae8045ca45bcca103668c764c82096007f6f8daf05016",
+      "sha256": "43a9151b49cf89f88dba8e935cacd0bf5f7a9a121078c0f66b22bb4d34eec33f",
       "status": "captured"
     },
     {
@@ -120,7 +120,7 @@
       "dimensions": "3840x2160",
       "distinct_colours": 78,
       "dominant_share": 0.8638,
-      "sha256": "2ca421b4bf5dcbbf71736b9d40815e4980e4e32dc0d83931ddda555d84ac609b",
+      "sha256": "63e00560659f8ea786e00abdb9b9f80672a5642b3edf9f4d0f16b220c365762f",
       "status": "captured"
     },
     {
@@ -137,7 +137,7 @@
       "dimensions": "3840x2160",
       "distinct_colours": 76,
       "dominant_share": 0.7422,
-      "sha256": "f22c0fd94ef1ffbb21ce7a3f7a3aca8eae001e3223565ec499f9f48b31d5bd34",
+      "sha256": "814afc76b9bb104b59305515e59059134a1ce6c605223653f4ef08d06042ba5d",
       "status": "captured"
     },
     {
@@ -153,8 +153,8 @@
       "url": "http://127.0.0.1:3000/settings",
       "dimensions": "3840x2160",
       "distinct_colours": 97,
-      "dominant_share": 0.8976,
-      "sha256": "fb54da3f1936959da26072e9e8a7bb8a6be43805fdcc407f70c90fe39bee24aa",
+      "dominant_share": 0.8977,
+      "sha256": "8186b687a27be71301ea07787f80f3cb8f867b4f75dd6a5e6dcf0e2f37b37436",
       "status": "captured"
     },
     {
