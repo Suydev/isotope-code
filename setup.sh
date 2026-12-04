@@ -378,28 +378,64 @@ install_global_command() {
   if [ "$OS" = "termux" ]; then
     dest="${PREFIX:-/data/data/com.termux/files/usr}/bin/isotope"
   else
-    mkdir -p "$HOME/.local/bin"
-    dest="$HOME/.local/bin/isotope"
+    # Install into a directory that is ALREADY on PATH when possible. Writing
+    # to ~/.local/bin alone is not enough: the shell that ran install.sh keeps
+    # its old PATH, so `isotope start` right after install fails with
+    # "command not found" until the user opens a new terminal.
+    dest=""
+    for candidate in "$HOME/.local/bin" /usr/local/bin; do
+      case ":${PATH}:" in
+        *":$candidate:"*) ;;
+        *) continue ;;
+      esac
+      [ -d "$candidate" ] || continue
+      [ -w "$candidate" ] || continue
+      dest="$candidate/isotope"
+      break
+    done
+    if [ -z "$dest" ]; then
+      mkdir -p "$HOME/.local/bin"
+      dest="$HOME/.local/bin/isotope"
+    fi
   fi
 
   cp bin/isotope "$dest"
   chmod +x "$dest"
   info_log "Installed command: $dest"
 
+  DEST_DIR="$(dirname "$dest")"
   case ":${PATH}:" in
-    *":$(dirname "$dest"):"*) : ;;
-    *) warn "$(dirname "$dest") is not in PATH. Run: $dest start" ;;
+    *":$DEST_DIR:"*)
+      # Already reachable from this shell — nothing else to do.
+      ;;
+    *)
+      warn "$DEST_DIR is not in PATH yet."
+      warn "Use it now with: export PATH=\"$DEST_DIR:\$PATH\""
+      warn "or open a new terminal."
+      # Add to shell rc files so future shells find it.
+      for rc in "$HOME/.bashrc" "$HOME/.bash_profile" "$HOME/.profile" "$HOME/.zshrc"; do
+        [ -f "$rc" ] || continue
+        if ! grep -q "$DEST_DIR" "$rc" 2>/dev/null; then
+          printf '\nexport PATH="%s:$PATH"\n' "$DEST_DIR" >> "$rc"
+          info_log "Added $DEST_DIR to PATH in $rc"
+        fi
+      done
+      ;;
   esac
 
-  # Add to PATH in shell rc if not already present
-  for rc in "$HOME/.bashrc" "$HOME/.bash_profile" "$HOME/.profile"; do
-    [ -f "$rc" ] || continue
-    DEST_DIR="$(dirname "$dest")"
-    if ! grep -q "$DEST_DIR" "$rc" 2>/dev/null; then
-      printf '\nexport PATH="%s:$PATH"\n' "$DEST_DIR" >> "$rc"
-      info_log "Added $DEST_DIR to PATH in $rc"
-    fi
-  done
+  # Last resort for login shells on distros that do not read ~/.local/bin:
+  # a profile.d drop-in applies to every user's login shell.
+  if [ "$OS" != "termux" ] && [ -d /etc/profile.d ] && [ -w /etc/profile.d ]; then
+    case ":${PATH}:" in
+      *":$DEST_DIR:"*) ;;
+      *)
+        if [ ! -f /etc/profile.d/isotope-path.sh ]; then
+          printf 'export PATH="%s:$PATH"\n' "$DEST_DIR" > /etc/profile.d/isotope-path.sh 2>/dev/null \
+            && info_log "Added $DEST_DIR to /etc/profile.d/isotope-path.sh"
+        fi
+        ;;
+    esac
+  fi
 
   ISOTOPE_COMMAND="$dest"
   export ISOTOPE_COMMAND

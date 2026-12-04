@@ -25,14 +25,25 @@ PORT_VALUE=3000
 
 YES=0
 NO_START=0
+DIR_FROM_ARG=0
 for arg in "$@"; do
   case "$arg" in
     --yes|-y)       YES=1 ;;
     --no-start)     NO_START=1 ;;
     --port=*)       PORT_VALUE="${arg#--port=}" ;;
-    --dir=*)        INSTALL_DIR="${arg#--dir=}" ;;
+    --dir=*)        INSTALL_DIR="${arg#--dir=}"; DIR_FROM_ARG=1 ;;
   esac
 done
+
+# If this script is run from inside an existing isotope-code checkout (for
+# example `bash install.sh` in the project folder), install/use THAT copy.
+# Previously the installer always cloned into ~/isotope-code, so "install
+# here" silently created a second checkout and `isotope` pointed at it.
+if [ -z "${ISOTOPE_INSTALL_DIR:-}" ] && [ "$DIR_FROM_ARG" -eq 0 ] \
+   && [ -f ./server.mjs ] && [ -f ./package.json ] \
+   && grep -q '"name"[[:space:]]*:[[:space:]]*"isotope-code"' ./package.json 2>/dev/null; then
+  INSTALL_DIR="$(pwd)"
+fi
 
 # ── helpers ───────────────────────────────────────────────────────────────────
 has() { command -v "$1" >/dev/null 2>&1; }
@@ -236,11 +247,28 @@ printf '\n'
 # ── start server if requested ─────────────────────────────────────────────────
 if [ "$NO_START" -eq 0 ]; then
   step "Starting IsotopeAI..."
+  # setup.sh runs in a child process, so its PATH changes never reach this
+  # shell. Look for the installed command explicitly instead of assuming
+  # `isotope` is already resolvable here.
+  ISO_CMD=""
   if has isotope; then
-    PORT="$PORT_VALUE" isotope start || warn "Could not auto-start. Run: isotope start"
-  else
-    PORT="$PORT_VALUE" "$INSTALL_DIR/bin/isotope" start || warn "Could not auto-start. Run: cd $INSTALL_DIR && isotope start"
+    ISO_CMD="$(command -v isotope)"
+  elif [ -x "$HOME/.local/bin/isotope" ]; then
+    ISO_CMD="$HOME/.local/bin/isotope"
+  elif [ -x "$INSTALL_DIR/bin/isotope" ]; then
+    ISO_CMD="$INSTALL_DIR/bin/isotope"
   fi
+  if [ -n "$ISO_CMD" ]; then
+    PORT="$PORT_VALUE" "$ISO_CMD" start || warn "Could not auto-start. Run: isotope start"
+  else
+    warn "Could not auto-start. Run: cd $INSTALL_DIR && ./bin/isotope start"
+  fi
+fi
+
+if ! has isotope; then
+  printf '  Note: `isotope` is not on this shell'"'"'s PATH yet.\n'
+  printf '  Open a new terminal, or run: export PATH="$HOME/.local/bin:$PATH"\n'
+  printf '  (if setup installed it there).\n\n'
 fi
 
 log "Installation complete"

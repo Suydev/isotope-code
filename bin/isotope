@@ -67,15 +67,19 @@ resolve_project() {
     printf '%s\n' "$ISOTOPE_PROJECT_DIR"
     return 0
   fi
-  if [ -f "$PROJECT_PATH_FILE" ]; then
-    p="$(sed -n '1p' "$PROJECT_PATH_FILE")"
-    if looks_like_project "$p"; then printf '%s\n' "$p"; return 0; fi
-  fi
+  # Prefer the checkout containing the current directory. Without this, a
+  # project-path saved by an earlier install (e.g. ~/isotope-code) silently
+  # wins over the checkout the user is actually standing in, so `isotope
+  # start` runs the wrong copy.
   p="$(pwd)"
   while [ "$p" != "/" ]; do
     if looks_like_project "$p"; then save_project_path "$p"; printf '%s\n' "$p"; return 0; fi
     p="$(dirname "$p")"
   done
+  if [ -f "$PROJECT_PATH_FILE" ]; then
+    p="$(sed -n '1p' "$PROJECT_PATH_FILE")"
+    if looks_like_project "$p"; then printf '%s\n' "$p"; return 0; fi
+  fi
   for try_dir in "$HOME/isotope-code" "$HOME/isotope"; do
     if looks_like_project "$try_dir"; then save_project_path "$try_dir"; printf '%s\n' "$try_dir"; return 0; fi
   done
@@ -259,8 +263,16 @@ cmd_start() {
     info "Local URL: http://127.0.0.1:$port"
     open_url "$port" || true
   else
-    warn "Server did not respond to health checks in time."
-    warn "Check logs: isotope logs"
+    if ! is_running; then
+      # The process is already gone — surface the crash instead of waiting
+      # out the full health-check window and leaving the user guessing.
+      warn "Server exited immediately. Last log lines:"
+      tail -n 20 "$SERVER_LOG" 2>/dev/null | redact >&2
+      rm -f "$PID_FILE" 2>/dev/null || true
+    else
+      warn "Server did not respond to health checks in time."
+      warn "Check logs: isotope logs"
+    fi
     info "Local URL: http://127.0.0.1:$port"
     return 1
   fi
