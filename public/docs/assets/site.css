@@ -3465,3 +3465,43 @@ mark.hl.fading {
 
 /* Violet wash inside bento cells: removed. */
 .bento-cell .wash { background: none; }
+
+/* ── Hero mesh correction ────────────────────────────────────────────────────
+   The .hero-mesh section paints its own blue→pink wash (magenta + azure
+   radial gradients) and re-pins the gradient headline word with a higher-
+   specificity selector, so the colour pass above never reached the hero —
+   the most visible surface on the site. Same treatment, applied where the
+   paint actually lives: flat background, theme-following typography (the
+   mesh pinned light-theme text colours in both themes), flat emphasis word. */
+.hero-mesh {
+  background-image: none;
+  background-color: var(--c-bg);
+  --c-text: #16121f;
+  --c-text-muted: #4a4458;
+  --c-text-faint: #605973;
+  color: var(--c-text);
+}
+:root[data-theme='dark'] .hero-mesh {
+  --c-text: #ece9f5;
+  --c-text-muted: #a9a2bd;
+  --c-text-faint: #948cab;
+}
+.hero-mesh::after { display: none; }
+.hero-mesh .hero-title { color: var(--c-text); }
+.hero-mesh .lead { color: var(--c-text-muted); }
+.hero-mesh .eyebrow {
+  background: var(--c-bg-subtle);
+  border-color: var(--c-border);
+  color: var(--c-text-muted);
+  backdrop-filter: none;
+  -webkit-backdrop-filter: none;
+}
+.hero-mesh .hero-title .swap > span {
+  background: none;
+  -webkit-background-clip: initial;
+          background-clip: initial;
+  -webkit-text-fill-color: currentColor;
+  color: var(--brand-dim);
+}
+.hero-mesh .stat-strip { border-block-start-color: var(--c-border); }
+.hero-mesh .stat-strip > div + div { border-inline-start-color: var(--c-border); }
