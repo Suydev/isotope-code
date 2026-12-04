@@ -400,6 +400,47 @@ async function landedOn(page, expected) {
   } catch { return { ok: true, got: expected }; }
 }
 
+/**
+ * "The URL is right" is not "the page rendered". Run #82 proved it: five
+ * routes passed landedOn() yet were screenshotted while the app was still
+ * showing a full-screen loading state (the access gate's splash / the
+ * Suspense fallback), producing byte-identical duplicates that the
+ * duplicate gate then — correctly — rejected. The generic waits cannot see
+ * this: waitForAny's selectors also match layout chrome around the gate,
+ * and networkidle says nothing about store hydration or the gate finishing.
+ *
+ * So before shooting, require positive evidence of rendered route content:
+ * no loading splash in the DOM, the route's own selector present, and real
+ * text on the page (the splash carries ~70 characters, the skeleton none).
+ * A route that never gets there fails honestly with this error instead of
+ * photographing the loading screen under a dashboard filename.
+ */
+async function waitForRendered(page, route, timeout = 30000) {
+  const primary = route.waitFor.split(',')[0].trim();
+  const deadline = Date.now() + timeout;
+  while (Date.now() < deadline) {
+    let state = null;
+    try {
+      state = await page.evaluate((sel) => {
+        const loading = !!document.querySelector('.isotope-loading');
+        const found = !!document.querySelector(sel);
+        const text = (document.body?.innerText || '').trim().length;
+        return { loading, found, text };
+      }, primary);
+    } catch { /* navigating; retry */ }
+    if (state && !state.loading && state.found && state.text > 120) {
+      await page.waitForTimeout(800);            // stability: still rendered?
+      try {
+        const again = await page.evaluate((sel) =>
+          !document.querySelector('.isotope-loading') && !!document.querySelector(sel), primary);
+        if (again) return true;
+      } catch { /* keep waiting */ }
+    }
+    await page.waitForTimeout(400);
+  }
+  return false;
+}
+
 async function healthCheck(url) {
   return new Promise(res => {
     // 503 counts as "up": /api/health returns it when the server is running
@@ -521,6 +562,12 @@ for (const route of toCapture) {
       // A redirect to /auth means the session did not take. Fail the route
       // rather than save a login page under a dashboard filename.
       throw new Error(`redirected to ${where.got} (expected ${route.path}) — session not accepted`);
+    }
+
+    // URL checks pass while the gate is still showing its loading screen;
+    // only shoot once the route's own content has actually rendered.
+    if (!await waitForRendered(page, route)) {
+      throw new Error(`still on a loading screen 30s after landing on ${route.path} — route content never rendered`);
     }
 
     await page.screenshot({ path: outPath, fullPage: !!route.fullPage, animations: 'disabled' });
