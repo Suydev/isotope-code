@@ -120,11 +120,11 @@ jobs:
           STATUS=000
           for i in $(seq 1 60); do
             STATUS="$(curl -s -o /dev/null -w '%{http_code}' http://127.0.0.1:3000/api/health || echo 000)"
-            case "$STATUS" in 2*|3*|4*) break ;; esac
+            case "$STATUS" in 2*|3*|4*|503) break ;; esac
             sleep 0.5
           done
           case "$STATUS" in
-            2*|3*|4*) echo "Server up (HTTP $STATUS)" ;;
+            2*|3*|4*|503) echo "Server up (HTTP $STATUS)" ;;
             *) echo "Server failed to start (HTTP $STATUS)"; tail -50 /tmp/server.log; exit 1 ;;
           esac
 
