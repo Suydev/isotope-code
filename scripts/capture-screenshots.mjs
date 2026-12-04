@@ -416,7 +416,12 @@ async function landedOn(page, expected) {
  * photographing the loading screen under a dashboard filename.
  */
 async function waitForRendered(page, route, timeout = 30000) {
-  const primary = route.waitFor.split(',')[0].trim();
+  // querySelector accepts the route's whole comma-separated selector list —
+  // an earlier version used only the FIRST selector, which never matched on
+  // /analytics (its first selector is `canvas`, but the analytics page draws
+  // with SVG; the only canvas in its bundle is created off-DOM for an export
+  // feature), so that route timed out deterministically in runs #83–#85.
+  const primary = route.waitFor;
   const deadline = Date.now() + timeout;
   while (Date.now() < deadline) {
     // The WelcomeTeaser ("PREPARE TO BE OVERWHELMED — ENTER THE SYSTEM") is a
@@ -543,7 +548,10 @@ for (const route of toCapture) {
     reducedMotion: 'reduce',
   });
 
-  if (sessionRaw && supaRef) await context.addInitScript(sessionInitScript(sessionRaw, supaRef));
+  // Public routes (the landing page) are captured signed-out: with a session
+  // seeded, / correctly redirects to /dashboard and the route "fails" even
+  // though the app behaved as designed (run #85).
+  if (sessionRaw && supaRef && !route.public) await context.addInitScript(sessionInitScript(sessionRaw, supaRef));
   if (DEMO) await context.addInitScript(DEMO_INIT_SCRIPT);
 
   const page = await context.newPage();
@@ -617,6 +625,22 @@ for (const route of toCapture) {
     record.error = err.message;
     fail(`${route.file} — ${err.message}`);
     failCount++;
+    // Evidence, not inference: photograph the stuck page and record what the
+    // DOM actually contained, so a failed route can be diagnosed from the
+    // artifact instead of guessed at. (Runs #82–#85 burned four fix cycles
+    // on theories; the one time the pixels were looked at, the cause was
+    // obvious.) Diagnostics must never break the run — all wrapped.
+    try {
+      await page.screenshot({ path: join(OUT_DIR, `debug-${route.key}.png`), animations: 'disabled' });
+      record.debug = await page.evaluate(() => ({
+        url: location.pathname,
+        title: document.title,
+        loading: !!document.querySelector('.isotope-loading'),
+        main: !!document.querySelector('main'),
+        text_len: (document.body?.innerText || '').trim().length,
+        text_sample: (document.body?.innerText || '').trim().slice(0, 400),
+      }));
+    } catch { /* page already gone; the error above is the record */ }
   } finally {
     manifest.screenshots.push(record);
     await context.close();
