@@ -4348,6 +4348,11 @@ function injectScripts(html, req) {
   let out = html
     .replace('<!--SEO_HEAD-->', req ? seoHeadTags(req) : '')
     .replace('</head>', ORIGIN_SCRIPT + LOCAL_DATA_GUARD_SCRIPT + AUTH_GUARD_SCRIPT + '</head>');
+  // NOTE (2026-12-04): this comment also serves as a build-token rotation.
+  // The Presshaus palette deploy changed only public/assets/marketing-*.css,
+  // which does not feed buildContentHash — so no new SW installed and browsers
+  // kept serving the precached cream marketing CSS. Any server.mjs change
+  // rotates BUILD_TOKEN, forcing a fresh precache that picks the palette up.
   // Docs asset rescue: browsers carrying a service worker from before the
   // /docs/ SW bypass can hold a poisoned runtime-cache entry for
   // /docs/assets/site.css — the SW's path-only cache match then serves that
