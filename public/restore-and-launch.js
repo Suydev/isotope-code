@@ -15,7 +15,11 @@
  *                                                 → /onboarding cached/offline
  *      • Real session + DB unreachable + no trusted snapshot
  *                                                 → offline/retry state
- *      • No session                              → /auth
+ *      • No session                              → stay on public routes
+ *                                                  ('/' renders the marketing
+ *                                                  landing); /auth only when a
+ *                                                  protected/onboarding route
+ *                                                  is requested
  *
  * What this script does NOT do
  * ─────────────────────────────
@@ -901,7 +905,14 @@ async function ensureSchema() {
   const incomplete = bootDecision?.onboarding?.completed === false;
 
   if (isRoot) {
-    if (!session) window.history.replaceState(null, '', '/auth');
+    // '/' is a PUBLIC route: the React router renders the marketing landing
+    // there for signed-out visitors (Landing chunk, not wrapped in
+    // AppAccessGate). Do NOT rewrite a signed-out root visit to /auth — that
+    // bounced every logged-out visitor straight to the login wall before
+    // React mounted, so the landing page was unreachable without a session.
+    // Signed-out users reach /auth from the landing's own CTAs, and the
+    // protected-route branch below still sends them to /auth on app routes.
+    if (!session) { /* stay on '/' — public landing */ }
     else if (completed) window.history.replaceState(null, '', '/dashboard');
     else if (incomplete) window.history.replaceState(null, '', '/onboarding');
     else if (bootDecision?.state === BOOT_STATES.SYNC_FAILED) window.history.replaceState(null, '', '/dashboard'); // cloud unreachable → local data
