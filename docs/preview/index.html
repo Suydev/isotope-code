@@ -51,12 +51,9 @@
   /* Only what must exist before the first script runs. */
   html, body { margin: 0; background: #ffffff; color: #18181b; }
   .boot-splash {
-    display: grid; place-content: center; gap: 8px; min-height: 100vh;
-    text-align: center; font-family: ui-sans-serif, system-ui, sans-serif;
+    display: grid; place-content: center; min-height: 100vh;
   }
-  .boot-splash__mark { font-weight: 700; letter-spacing: .22em; font-size: 14px; }
-  .boot-splash__sub { color: #a1a1aa; font-size: 12px; letter-spacing: .16em; }
-  .boot-splash__cap { color: #a1a1aa; font-size: 13px; margin-top: 8px; }
+  .boot-splash__logo { width: 76px; height: 76px; display: block; }
   .noscript { padding: 24px; font-family: ui-sans-serif, system-ui, sans-serif; }
 </style>
 </head>
@@ -64,9 +61,24 @@
 
 <div id="app">
   <div class="boot-splash">
-    <div class="boot-splash__mark">ISOTOPE</div>
-    <div class="boot-splash__sub">STUDY SYSTEM</div>
-    <div class="boot-splash__cap">Tasks · Focus · Syllabus</div>
+    <svg class="boot-splash__logo" viewBox="0 0 24 24" fill="none" stroke="#8b5cf6" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" role="img" aria-label="IsotopeAI is loading">
+      <g>
+        <animate attributeName="opacity" values="1; 1; 0; 0" keyTimes="0; 0.86; 0.96; 1" calcMode="spline" keySplines="0 0 1 1; 0.4 0 0.6 1; 0 0 1 1" dur="5s" repeatCount="indefinite"/>
+        <path pathLength="100" stroke-dasharray="100" stroke-dashoffset="100" d="M20.2 20.2c2.04-2.03.02-7.36-4.5-11.9-4.54-4.52-9.87-6.54-11.9-4.5-2.04 2.03-.02 7.36 4.5 11.9 4.54 4.52 9.87 6.54 11.9 4.5Z">
+          <animate attributeName="stroke-dashoffset" values="100; 100; 0; 0" keyTimes="0; 0.04; 0.22; 1" calcMode="spline" keySplines="0 0 1 1; 0.16 1 0.3 1; 0 0 1 1" dur="5s" repeatCount="indefinite"/>
+        </path>
+        <path pathLength="100" stroke-dasharray="100" stroke-dashoffset="100" d="M15.7 15.7c4.52-4.54 6.54-9.87 4.5-11.9-2.03-2.04-7.36-.02-11.9 4.5-4.52 4.54-6.54 9.87-4.5 11.9 2.03 2.04 7.36.02 11.9-4.5Z">
+          <animate attributeName="stroke-dashoffset" values="100; 100; 0; 0" keyTimes="0; 0.064; 0.244; 1" calcMode="spline" keySplines="0 0 1 1; 0.16 1 0.3 1; 0 0 1 1" dur="5s" repeatCount="indefinite"/>
+        </path>
+        <g opacity="0">
+          <animate attributeName="opacity" values="0; 0; 1; 1" keyTimes="0; 0.21; 0.30; 1" calcMode="spline" keySplines="0 0 1 1; 0.16 1 0.3 1; 0 0 1 1" dur="5s" repeatCount="indefinite"/>
+          <g transform="translate(12 12)"><g>
+            <animateTransform attributeName="transform" type="scale" values="0.4; 0.4; 1; 1" keyTimes="0; 0.21; 0.30; 1" calcMode="spline" keySplines="0 0 1 1; 0.16 1 0.3 1; 0 0 1 1" dur="5s" repeatCount="indefinite"/>
+            <circle cx="0" cy="0" r="1"/>
+          </g></g>
+        </g>
+      </g>
+    </svg>
   </div>
 </div>
 
