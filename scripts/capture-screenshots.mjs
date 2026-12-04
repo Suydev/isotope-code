@@ -402,7 +402,9 @@ async function landedOn(page, expected) {
 
 async function healthCheck(url) {
   return new Promise(res => {
-    const req = http.get(`${url}/api/health`, r => res(r.statusCode >= 200 && r.statusCode < 500));
+    // 503 counts as "up": /api/health returns it when the server is running
+    // but Supabase is unreachable, which demo-mode capture does not need.
+    const req = http.get(`${url}/api/health`, r => res((r.statusCode >= 200 && r.statusCode < 500) || r.statusCode === 503));
     req.setTimeout(4000, () => { req.destroy(); res(false); });
     req.on('error', () => res(false));
   });
