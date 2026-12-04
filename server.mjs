@@ -4348,6 +4348,20 @@ function injectScripts(html, req) {
   let out = html
     .replace('<!--SEO_HEAD-->', req ? seoHeadTags(req) : '')
     .replace('</head>', ORIGIN_SCRIPT + LOCAL_DATA_GUARD_SCRIPT + AUTH_GUARD_SCRIPT + '</head>');
+  // Docs asset rescue: browsers carrying a service worker from before the
+  // /docs/ SW bypass can hold a poisoned runtime-cache entry for
+  // /docs/assets/site.css — the SW's path-only cache match then serves that
+  // entry on every load and the docs render unstyled (giant logo, no layout)
+  // while the origin serves the file fine. Renaming defeats every cache key
+  // at once: the .f26 asset names have no history in any SW cache, HTTP
+  // cache or CDN, so even a stuck old SW must fetch them fresh. The .f26
+  // files are byte-identical copies of the base assets, kept in both
+  // docs/assets/ and public/docs/assets/.
+  out = out
+    .replaceAll('./assets/site.css', './assets/site.f26.css')
+    .replaceAll('./assets/dashboard.css', './assets/dashboard.f26.css')
+    .replaceAll('./assets/site.js', './assets/site.f26.js')
+    .replaceAll('./assets/dashboard.js', './assets/dashboard.f26.js');
   out = out.replace(/<script[^>]*src=["'][^"']*update-checker\.js["'][^>]*>\s*<\/script>/, '');
   let deferred = [
     ERROR_BOUNDARY_SCRIPT,
