@@ -650,8 +650,16 @@ for (const route of toCapture) {
   if (DEMO) await context.addInitScript(DEMO_INIT_SCRIPT);
 
   const page = await context.newPage();
-  page.on('console', () => {});
-  page.on('pageerror', () => {});
+  // Collect page errors instead of swallowing them: when a route hangs on
+  // its loading screen (runs #90-#92), the step log is the only diagnosis
+  // surface, and a silent console made those runs unreadable.
+  const pageErrors = [];
+  const collect = line => { if (pageErrors.length < 60) pageErrors.push(line.slice(0, 300)); };
+  page.on('console', msg => {
+    if (msg.type() === 'error' || msg.type() === 'warning') collect(`[console.${msg.type()}] ${msg.text()}`);
+  });
+  page.on('pageerror', err => collect(`[pageerror] ${String((err && err.message) || err)}`));
+  page.on('requestfailed', req => collect(`[requestfailed] ${req.method()} ${req.url()}`));
 
   const url = `${BASE_URL}${route.path}`;
   const dims = `${route.viewport.width * SCALE}×${route.viewport.height * SCALE}`;
@@ -720,6 +728,24 @@ for (const route of toCapture) {
     record.error = err.message;
     fail(`${route.file} — ${err.message}`);
     failCount++;
+    // Surface what the page itself reported and what storage actually held
+    // at the moment of failure — printed to the step log, readable without
+    // downloading the artifact.
+    try {
+      const inv = await page.evaluate(() => {
+        const keys = [];
+        let total = 0;
+        for (let i = 0; i < localStorage.length; i++) {
+          const k = localStorage.key(i);
+          const v = localStorage.getItem(k) || '';
+          total += k.length + v.length;
+          keys.push(`${k}=${v.length}`);
+        }
+        return { keys, total, url: location.href };
+      });
+      warn(`storage at failure (${inv.total} chars @ ${inv.url}): ${inv.keys.join(', ')}`);
+    } catch {}
+    pageErrors.slice(0, 15).forEach(e => warn(`page: ${e}`));
     // Evidence, not inference: photograph the stuck page and record what the
     // DOM actually contained, so a failed route can be diagnosed from the
     // artifact instead of guessed at. (Runs #82–#85 burned four fix cycles
