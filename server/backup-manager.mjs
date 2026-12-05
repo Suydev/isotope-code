@@ -335,6 +335,30 @@ export function createBackupManager(deps) {
     return files.some((file) => String(file?.name || '').includes(hash));
   }
 
+  // Retention policy (owner, 2026-12-05): keep only the newest 3 files in
+  // each history stream; older history files are deleted. latest.json is a
+  // pointer, not part of the rotation, and is never deleted. Pruning is
+  // best-effort — a failure here must never fail the backup itself.
+  const HISTORY_KEEP = 3;
+
+  async function pruneHistoryStream(userId, userJwt, prefix, keep = HISTORY_KEEP) {
+    try {
+      const files = newestFirst(await listPrefix(prefix, userJwt, 1000));
+      const historyFiles = files.filter((file) => (
+        file?.name && file.name !== 'latest.json' && file.name.endsWith('.json')
+      ));
+      if (historyFiles.length <= keep) return { pruned: 0, kept: historyFiles.length };
+      const toDelete = historyFiles.slice(keep).map((file) => `${prefix}${file.name}`);
+      const removed = await supaStorageRemoveAsUser(BUCKET, toDelete, userJwt);
+      assertSupaOk(removed, `Storage prune ${prefix}`);
+      console.log(`[BackupManager] Pruned ${toDelete.length} old history file(s) from ${prefix}`);
+      return { pruned: toDelete.length, kept: keep };
+    } catch (error) {
+      console.warn(`[BackupManager] History prune failed for ${prefix}:`, error?.message || error);
+      return { pruned: 0, kept: null, error: error?.message || String(error) };
+    }
+  }
+
   async function writeCanonicalBackup(userId, userJwt, backupInput, options = {}) {
     const normalized = backupInput?.collection_counts
       ? backupInput
@@ -367,6 +391,9 @@ export function createBackupManager(deps) {
         timeoutMessage: 'Canonical backup history upload timed out',
       });
       history_status = history.status;
+      // Retention: a new history file was written, so drop everything
+      // beyond the newest 3 in this stream (best-effort, never throws).
+      await pruneHistoryStream(userId, userJwt, `${userId}/backups/history/`);
     }
     await uploadJson(mirrorPath, mirrorJson, userJwt, { upsert: true, timeoutMessage: 'Cloud snapshot mirror upload timed out' });
 
@@ -531,6 +558,7 @@ export function createBackupManager(deps) {
   return {
     findBestCloudBackup,
     writeCanonicalBackup,
+    pruneHistoryStream,
     restoreBestBackup,
     cleanupPreview,
     cleanupApply,

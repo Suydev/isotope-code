@@ -7185,8 +7185,8 @@ async function uploadCloudSnapshotForUser(userId, userJwt, snapshot, options = {
   if (options.history !== false) {
     history = await supaStorageUploadAsUser('user-content', historyPath, Buffer.from(json, 'utf8'), 'application/json', userJwt, { upsert: false, timeoutMessage: 'Cloud snapshot history upload timed out' });
     if (!isStorageAlreadyExists(history)) assertSupaOk(history, 'Cloud snapshot history upload');
-    // Prune old history files in background (keep last 5 only)
-    pruneOldStorageFiles(userId, userJwt, `${userId}/cloud-snapshot/history/`, 5).catch(() => {});
+    // Prune old history files in background (keep newest 3 only — owner retention policy)
+    pruneOldStorageFiles(userId, userJwt, `${userId}/cloud-snapshot/history/`, 3).catch(() => {});
   }
   return {
     snapshot: canonical,
